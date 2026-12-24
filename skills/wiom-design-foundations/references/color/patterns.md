@@ -87,7 +87,7 @@ Badges can also use the subtle-tier fill (e.g., `bg.positive.subtle` + `text.pos
 |---|---|---|
 | `bg.positive.subtle` | `text.positive` (for headings/short labels) or `text.default` (for body) | `icon.positive` |
 | `bg.critical.subtle` | `text.critical` (AA-large only — large text or bold) or `text.default` | `icon.critical` |
-| `bg.warning.subtle` | `text.onWarning` (warning family's own body-text token — do not use `text.default`) | `icon.action` (dark; gold is ratings-only) |
+| `bg.warning.subtle` | `text.onWarning` (warning family's own body-text token — do not use `text.default`) | `text.onWarning` (dark, 11.8:1) |
 | `bg.info.subtle` | `text.info` or `text.default` | `icon.info` |
 
 ---
@@ -124,7 +124,7 @@ Leading icon inside a tooltip → `icon.inverse`.
 
 `icon.warning` (#E2B203). Gold is the industry standard for rating stars; reusing the warning token keeps the system lean.
 
-Star ratings are the **only** use of `icon.warning`: a gold star shape reads as a rating regardless of contrast. Warning indicators never use gold; they use `icon.action` on a warning bg (iconography.md § Warning icons).
+Star ratings are the **only** use of `icon.warning`: a gold star shape reads as a rating regardless of contrast. Warning indicators never use gold: `text.onWarning` on the subtle warning bg, `icon.action` on the solid gold bg (iconography.md § Warning icons).
 
 ---
 

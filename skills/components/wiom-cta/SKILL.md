@@ -102,6 +102,21 @@ padding and content; dimensions emerge.
 | **Pre-booking** | Customer app only. The Primary of the **pre-booking journey** — every forward-action CTA from app-land through payment-success. Multiple per journey expected. | Sticky bar / sheets / dialogs / inline cards on every customer-app pre-booking screen until payment-success. **Auth screens reached via the journey still use standard Primary, not Pre-booking** — auth is a horizontal concern. | Login / signup / OTP. Post-payment-success screens. Partner app. Any non-pre-booking customer flow. | "Pre-book now", "Continue to plan", "Pay ₹X to pre-book" |
 | **Acknowledge** | Compound — checkbox row + paired Primary CTA, disabled until checked. 1st-person verification before irreversible actions. | Sticky bottom or inline above the gated Primary action, just before submission. | Generic confirmations (use Primary); multi-checkbox forms; 3rd-person narration. | "मैंने सभी जानकारी सही दी है", "मैंने T&C पढ़ लिए हैं" |
 
+### The customer app's own button names
+
+The customer app's `WiomButton` (`core/common/components/WiomButton.kt`) uses different names (design-system owner,
+24 Dec 2026). Map them like this, and name the design-system type in specs:
+
+| Customer app style | Colours | Design-system type |
+|---|---|---|
+| `Primary` | `PriCtaBg` #D9008D, white Bold | Primary |
+| `Secondary` | `BookingCtaBg` #FF66C9, dark label | **Pre-booking** (`bg.brand.accent` + `text.onBrandAccent`) |
+| `SecondaryLight` | `SecCtaBg` #FFE5F6, #D9008D Bold, no border | **Secondary**, in the customer app's filled look |
+
+A new button on an existing screen follows that app's shipped look (heights, radius, fill): see
+`wiom-design-foundations/references/shipped-apps.md`. Known gap: the customer chat's in-bubble buttons are 44 dp tall
+(`ChatComponents.kt` `CtaButton`), under the 48 dp minimum; to fix in the app later.
+
 ---
 
 ## 4. Tokens per type × state

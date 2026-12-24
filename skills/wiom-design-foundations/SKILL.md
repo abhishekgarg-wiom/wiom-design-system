@@ -24,7 +24,7 @@ description: >
 This skill is the single entry point for all Wiom visual foundation decisions. It contains:
 
 1. **This file (SKILL.md)** — Quick-reference tables, cross-foundation rules, and decision routing
-2. **7 reference files** in `references/` — Full token tables, component mappings, implementation code, anti-patterns, and industry benchmarks
+2. **8 reference files** in `references/` — Full token tables, component mappings, implementation code, anti-patterns, and industry benchmarks
 
 ### When to read a reference file
 
@@ -42,6 +42,7 @@ Read the relevant reference file(s) BEFORE writing any code or making design dec
 | Text styling, font size, weight, line-height | `references/typography.md` |
 | Icons, icon sizes, fill states, touch targets | `references/iconography.md` |
 | Padding, margin, gap, layout spacing, touch targets | `references/spacing.md` |
+| **A new part next to today's screens; which look wins; app part ↔ design-system part** | `references/shipped-apps.md` (read first) |
 | Corner radius, rounded corners, nested containers | `references/radius.md` |
 | Borders, strokes, dividers, focus rings | `references/stroke.md` |
 | Shadows, elevation, depth, overlays | `references/shadow.md` |
@@ -93,7 +94,7 @@ Read the relevant reference file(s) BEFORE writing any code or making design dec
 
 ### Typography — 13 Semantic Tokens
 
-Font: **Noto Sans**. All values in sp. Never use sizes outside the scale.
+Font: **Noto Sans**. The customer app bundles it (`core/common/src/main/res/font/notosans_*.ttf`). The CSP app's theme sets no font today (`WiomTheme.kt`), so its screens render in the system font (Roboto, with the system's Devanagari font for Hindi); a new CSP screen keeps the system font. All values in sp. Never use sizes outside the scale.
 
 | Token | Size | Weight | LH | Use |
 |-------|------|--------|----|-----|
@@ -140,7 +141,7 @@ Every spacing/sizing/padding/margin value must be a **multiple of 4px**. Primiti
 | Semantic tokens (12) | 4px | 8px | 12px | 16px | 20px | 24px | 32px | 40px | 48px | 64px | 72px | 84px |
 |-------|-----|-----|------|------|------|------|------|------|------|------|------|------|
 
-**Hierarchy:** Tight (8–12px) = one unit. Medium (16–24px) = same section. Loose (32–40px+) = separate sections.
+**Hierarchy:** Tight (8–12px) = one unit. Medium (16px) = same section. **Sections: 24px.** **At least 48px clear above any button section**, except buttons inside chat messages (owner rulings, 24 Dec 2026; screen layout rules in `references/spacing.md` § 7).
 **Margins:** Never. Parents own gap between children (Arrangement.spacedBy). Children own internal padding.
 `space-20` (20px) added for the progress Milestones gaps (owner decision 27 Nov 2026, same on iOS, D42). **Screen margins:** 16px default, 12px chat screens. Between cards: 16px. Card padding: 16px.
 **Dialog padding:** 24px all sides. **Bottom sheet padding:** 16px all sides.
@@ -328,7 +329,7 @@ When building a common component, here's which tokens from each foundation apply
 | Title | `type.title.sm` + `text.default` |
 | Body | `type.body.md` + `text.subtle` |
 | Internal divider | `stroke-small` (1px) + `stroke.default` (#E8E4F0 — lighter, inner only) — inset to card padding |
-| Internal gap | `space-16` between sections, `space-8` title→subtitle, `space-32` content→CTA |
+| Internal gap | `space-16` between sections, `space-8` title→subtitle, `space-48` content→CTA |
 
 ### Primary Button
 | Foundation | Token |
@@ -435,14 +436,14 @@ A glyph inside a filled, circular container. Used as a leading affordance in lis
 | `neutral` | `bg.subtle` (#F1EDF7) | `icon.nonAction` (#898296) | Default · decorative leading slot in list rows (row itself carries the tap target) |
 | `brand` | `bg.brand.subtle` (#FFE5F6) | `icon.brand` (#D9008D) | Featured / promoted rows · brand-flagged settings entry |
 | `positive` | `bg.positive.subtle` (#E1FAED) | `icon.positive` (#008043) | Success summary · confirmed / completed rows |
-| `warning` | `bg.warning.subtle` (#FFE9A1) | `icon.action` (#352D42) | Warning summary · attention rows (dark glyph, 10.85:1; gold `icon.warning` is ratings-only) |
+| `warning` | `bg.warning.subtle` (#FFE9A1) | `text.onWarning` (#372902), dark (11.8:1) | Warning summary · attention rows |
 | `critical` | `bg.critical.subtle` (#FFE5E7) | `icon.critical` (#D92130) | Error summary · attention-required rows |
 | `info` | `bg.info.subtle` (#F1E5FF) | `icon.info` (#6D17CE) | Informational rows · tips · helper cards |
 
 **Rules:**
 - No border, no shadow — container fill is the only visual weight (Shadow vs Border rule).
 - Icon Badge is a **display element**. Tap lives on the parent row or CTA, never on the badge itself.
-- Warning icons: dark `icon.action` on `bg.warning.subtle` (10.85:1) or `bg.warning` (6.60:1); gold `icon.warning` is for rating stars only (owner decision, 23 Nov 2026; same on iOS).
+- Warning icons: dark `text.onWarning` (#372902), at least 3:1 (11.8:1 on `bg.warning.subtle`, 13.5:1 on `bg.default`, measured; design-system owner, 24 Dec 2026). The apps still ship gold `icon.warning` (about 1.6:1): a gap for the app team to fix. See `references/iconography.md`.
 - Neutral tone uses `icon.nonAction` by default (decorative-inside-tappable-row). Use `icon.action` (#352D42) instead only when the badge is genuinely the sole affordance — a rare case; prefer restructuring.
 
 ---
