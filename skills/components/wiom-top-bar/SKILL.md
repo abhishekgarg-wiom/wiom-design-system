@@ -114,7 +114,7 @@ on Small; icons only on Medium/Large) optionally followed by a
 | Slot | Value |
 |---|---|
 | Container width | Edge-to-edge — `fillMaxWidth()` |
-| Container height | 64 dp minimum (grows for a 2-line title, D51) |
+| Container height | 64 dp, fixed as coded (`TopBarRowHeight`); growth for a 2-line title is open (D51) |
 | Outer padding | `space-4` H · `space-8` V |
 | Each icon-button cell | `space-12` all-sides padding around 24 dp glyph → 48 dp hit target |
 | Title column padding | `space-12` H |
@@ -150,37 +150,39 @@ Search-specific:
 
 ```
 ┌────────────────────────────── 360 dp ──────────────────────────────────────────────┐
-│  ●Lead                                              Save  ●T1  ●T2  ●T3            │   ← Action row 48dp
+│  ●Lead                                              Save  ●T1  ●T2  ●T3            │   ← Action row 64dp
 │  48dp                                               CTA  48dp 48dp 48dp            │
 ├─────────────────────────────────────────────────────────────────────────────────────┤
-│  Title (type.heading.lg, 24sp Bold)                                                │   ← Title area 64dp
+│  Title (type.heading.lg, 24sp Bold)                                                │   ← Title area 48dp
 │                                                                                     │
 └─────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Action row** (top): `space-4` H, no vertical padding, height 48 dp with full 48 dp icon cells (D51)
-- **Title area** (bottom) — `space-16` H, `space-8` V, fills remaining height (~64 dp); title is `type.heading.lg` 24 sp Bold / 32 LH `text.default`, no subtitle
+- **Action row** (top): the same 64 dp row as Small (`space-4` H · `space-8` V, 48 dp icon cells), as coded (`WiomTopBar.kt`, `TopBarRowHeight = 64.dp`)
+- **Title area** (bottom): 48 dp (`MediumTitleHeight`), `space-16` H, `space-8` V; title is `type.heading.lg` 24 sp Bold / 32 LH `text.default`, no subtitle. 64 + 48 = 112
 - No title / subtitle in the Action row — title moves to the dedicated area below
 
 ### Large — 152 dp, action row + larger title area
 
 ```
 ┌────────────────────────────── 360 dp ──────────────────────────────────────────────┐
-│  ●Lead                                              Save  ●T1  ●T2  ●T3            │   ← Action row 48dp
+│  ●Lead                                              Save  ●T1  ●T2  ●T3            │   ← Action row 64dp
 │  48dp                                               CTA  48dp 48dp 48dp            │
 ├─────────────────────────────────────────────────────────────────────────────────────┤
 │                                                                                     │
-│  Title (type.heading.xl, 32sp Bold)                                                │   ← Title area 104dp
+│  Title (type.heading.xl, 32sp Bold)                                                │   ← Title area 88dp
 │                                                                                     │
 └─────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 - **Action row** — same as Medium / Small
-- **Title area** — `space-16` H, `space-12` top, `space-32` bottom, fills the remaining ~104 dp; title is `type.heading.xl` 32 sp Bold / 44 LH `text.default`
+- **Title area**: 88 dp (`LargeTitleHeight`), `space-16` H, `space-12` top, `space-32` bottom, title at the bottom-start; title is `type.heading.xl` 32 sp Bold / 44 LH `text.default`. 64 + 88 = 152
 
 **No fixed dimensions** can be stretched — sizes are part of the
 component contract. Width is `fillMaxWidth()` (edge-to-edge). Heights
-are minimums per Size variant: 64 / 112 / 152 dp; the bar grows when a title wraps to 2 lines at large font scale (D51).
+are fixed per Size variant, as coded in the CSP `WiomTopBar.kt`: 64 / 112 / 152 dp (a 64 row; title areas of 48 and 88).
+**Open (D51):** growing the bar when a title wraps to 2 lines at large font scale. Until the code owner rules, use the
+fixed heights and keep titles short enough for one line.
 
 ---
 
@@ -369,7 +371,7 @@ State is partly runtime:
 
 ## 8. Universal rules
 
-1. **Heights are minimums per size**: 64 / 112 / 152 dp via `heightIn(min = …)`. Titles wrap to 2 lines at large font scale and the bar grows; never clip. No home-tab hamburger on the customer app: root screens have no leading item. Owner decision 27 Nov 2026, same on iOS (D51).
+1. **Heights are fixed per size, as coded**: 64 / 112 / 152 dp. Growth for a 2-line title at large font scale is open (D51); never clip. No home-tab hamburger on the customer app: root screens have no leading item. Owner decision 27 Nov 2026, same on iOS (D51).
 2. **Pair status-bar lightness with the bar.** Light bar → dark status-bar content; dark bar → light. Set it once per screen via `enableEdgeToEdge` or `WiomTopBarStatusBar(isDarkVariant = …)`.
 3. **Trailing area max 3 icons + 1 text CTA.** Beyond that, move overflow into a `more_vert` overflow menu via bottom sheet.
 4. **Trailing Text CTA is `text.brand` (light) / `text.inverse` (dark).** Never a filled button; never `text.critical` (destructive should go through a confirmation dialog).
@@ -561,7 +563,7 @@ private fun SmallTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)                            // minimum; grows for a 2-line title (D51)
+            .height(64.dp)                                    // fixed, as coded; growth for a 2-line title is open (D51)
             .padding(
                 start  = if (state is WiomTopBarState.Search) 4.dp else Wiom.space.s4,
                 end    = if (state is WiomTopBarState.Search) Wiom.space.s16 else Wiom.space.s4,
@@ -590,7 +592,7 @@ private fun SmallTopBar(
     }
 }
 
-// Medium / Large: action row (48dp) + title area (fills remaining height).
+// Medium / Large: the 64 dp action row + a title area of 48 dp (Medium) or 88 dp (Large), as coded.
 @Composable
 private fun MediumTopBar(
     title: String,
@@ -607,7 +609,7 @@ private fun MediumTopBar(
             style = Wiom.type.heading.lg,
             color = colors.title,
             modifier = Modifier
-                .weight(1f)
+                .height(48.dp)                                // fixed, as coded
                 .padding(horizontal = Wiom.space.s16, vertical = Wiom.space.s8),
         )
     }
@@ -629,7 +631,7 @@ private fun LargeTopBar(
             style = Wiom.type.heading.xl,
             color = colors.title,
             modifier = Modifier
-                .weight(1f)
+                .height(88.dp)                                // fixed, as coded
                 .padding(start = Wiom.space.s16, end = Wiom.space.s16,
                          top = Wiom.space.s12, bottom = Wiom.space.s32),
         )
@@ -739,8 +741,8 @@ private fun ActionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
-            .padding(horizontal = Wiom.space.s4),                 // full 48 dp cells, no vertical padding (D51)
+            .height(64.dp)                                    // fixed, as coded
+            .padding(horizontal = Wiom.space.s4, vertical = Wiom.space.s8),   // 64 dp row, 48 dp cells, as coded
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LeadingCell(leadingIcon, onLeadingClick, colors.icon)
@@ -781,7 +783,7 @@ private fun TitleArea(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.BottomStart) {
-        Text(title, style = style, color = color, maxLines = 2)   // D51: wraps; the bar grows
+        Text(title, style = style, color = color, maxLines = 2)   // growth of the bar for a 2-line title is open (D51)
     }
 }
 ```

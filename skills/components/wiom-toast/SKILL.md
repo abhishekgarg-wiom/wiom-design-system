@@ -75,7 +75,7 @@ When assembling a Figma frame via MCP, instance the component set
 | Container width | Derived — `fillMaxWidth()` inside the surface margin (toast surface owns `space-8` start / end) | — |
 | Container height | Derived — `space-12 V` + content (24 LH at `body.lg` for single line) + `space-12 V` = 48 dp single line | — |
 | Container radius | 8 dp | `radius-small` |
-| Container fill | `bg.default` (#FAF9FC) — **same for all 4 types**; only the icon (and Warning's text) carries the type color | `bg.default` |
+| Container fill | `bg.default` (#FAF9FC) for Error, Info and Success; **Warning tints its container `bg.warning.subtle` (#FFE9A1)**, as coded (`WiomToast.kt`, `toastContainer`) | `bg.default` / `bg.warning.subtle` |
 | Container shadow | `shadow.lg` (drop) | `shadow.lg` |
 | Horizontal padding | 16 dp | `space-16` |
 | Vertical padding | 12 dp | `space-12` |
@@ -92,16 +92,16 @@ margin contract; height emerges from padding + content. Don't set
 
 ---
 
-## 3. The 4 types — same container, different icon
+## 3. The 4 types: one shape, different icon
 
-All 4 types share the **same `bg.default` container**. The only per-type
-differences are the leading icon color (and one text-color exception
-for Warning).
+Error, Info and Success share the `bg.default` container and differ only
+in the leading icon colour. Warning is the exception, as coded: a
+`bg.warning.subtle` container, a dark `text.onWarning` glyph and `text.onWarning` text.
 
 | Type | Icon (Material Symbols Rounded, filled) | Icon color | Message text color | Sample copy |
 |---|---|---|---|---|
 | **Error** | `error` | `icon.critical` (#D92130) | `text.default` | "Server ne request reject kiya" |
-| **Warning** | `warning` | `icon.action` (#352D42 dark) inside a `bg.warning.subtle` circle | `text.onWarning` (#372902 olive) | "Offline — purana data dikh raha hai" |
+| **Warning** | `warning` | `text.onWarning` (#372902) dark warning, a bare 24 dp glyph (11.8:1 on `bg.warning.subtle`, 13.5:1 on `bg.default`, measured) | `text.onWarning` (#372902 olive) | "Offline hai, purana data dikh raha hai" |
 | **Info** | `info` | `icon.info` (#6D17CE) | `text.default` | "Status update ho gayi" |
 | **Success** | `check_circle` | `icon.positive` (#008043) | `text.default` | "Nikaasi safal rahi" |
 
@@ -115,6 +115,8 @@ not the toast's status colour.
 > only text token paired with the warning family across surfaces. On
 > `bg.default` it still passes AAA, so Warning toasts adopt it for
 > consistency with banners / chips.
+
+> **Warning glyph: dark, at least 3:1** (design-system owner, 24 Dec 2026). The apps still ship gold `icon.warning` (about 1.6:1): a gap for the app team to fix (`WiomToast.kt`).
 
 ---
 
@@ -237,8 +239,8 @@ Step 3 — Behavior
    Owner decision 27 Nov 2026, same on iOS.
 8. **Tokens only.** Element-first (`bg.*` / `text.*` / `icon.*`).
    No raw hex. No legacy `color.*` role-first tokens.
-9. **All 4 types share `bg.default`.** Only the icon (and Warning's
-   message text) carries the type colour.
+9. **Error, Info and Success share `bg.default`.** Warning uses
+   `bg.warning.subtle`, a dark `text.onWarning` glyph and `text.onWarning` text.
 10. **Action label colour is always `text.brand`**, regardless of
     toast type.
 11. **Persistent toasts must show Close ✕.** A toast with no
@@ -321,7 +323,7 @@ class WiomToastHostState {
 @Composable
 private fun rememberToastColors(type: WiomToastType): ToastColors = when (type) {
     WiomToastType.Error   -> ToastColors(Wiom.icon.critical, Wiom.text.default)
-    WiomToastType.Warning -> ToastColors(Wiom.icon.action,   Wiom.text.onWarning)   // dark glyph on a bg.warning.subtle circle; gold is ratings-only
+    WiomToastType.Warning -> ToastColors(Wiom.text.onWarning, Wiom.text.onWarning)  // dark glyph, 11.8:1 (the app's gold is a gap)
     WiomToastType.Info    -> ToastColors(Wiom.icon.info,     Wiom.text.default)
     WiomToastType.Success -> ToastColors(Wiom.icon.positive, Wiom.text.default)
 }
@@ -353,7 +355,7 @@ fun WiomToast(spec: WiomToastSpec, modifier: Modifier = Modifier) {
     }
 
     Surface(
-        color = Wiom.bg.default,                                   // same for all 4 types
+        color = if (spec.type == WiomToastType.Warning) Wiom.bg.warning.subtle else Wiom.bg.default,   // as coded
         shape = RoundedCornerShape(Wiom.radius.small),             // 8dp
         modifier = modifier
             .fillMaxWidth()                                        // host owns the gutter
@@ -370,22 +372,13 @@ fun WiomToast(spec: WiomToastSpec, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(Wiom.space.s8),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Leading icon. Warning: dark glyph in an Icon Badge Sm
-            // (24 dp bg.warning.subtle circle, 16 dp glyph).
-            if (spec.type == WiomToastType.Warning) {
-                WiomIconBadge(
-                    icon = spec.icon ?: rememberDefaultIcon(spec.type),
-                    size = WiomIconBadgeSize.Sm,
-                    tone = WiomIconBadgeTone.Warning,               // bg.warning.subtle + icon.action
-                )
-            } else {
-                Icon(
-                    imageVector = spec.icon ?: rememberDefaultIcon(spec.type),
-                    contentDescription = null,                      // message carries the meaning
-                    tint = colors.icon,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
+            // Leading icon: a bare 24 dp glyph for every type, as coded.
+            Icon(
+                imageVector = spec.icon ?: rememberDefaultIcon(spec.type),
+                contentDescription = null,                          // message carries the meaning
+                tint = colors.icon,
+                modifier = Modifier.size(24.dp),
+            )
 
             // Message: fills; never truncated (copy guide: 2 lines at default size)
             Text(
@@ -555,7 +548,7 @@ LaunchedEffect(isOffline) {
     if (isOffline) {
         toastHostState.show(WiomToastSpec(
             type = WiomToastType.Warning,
-            message = "Offline — purana data dikh raha hai",
+            message = "Offline hai, purana data dikh raha hai",
             behavior = WiomToastBehavior.Persistent(
                 onClose = { /* user-acknowledged; reshow on next offline */ },
             ),
@@ -625,7 +618,7 @@ ever change.
 |---|---|
 | `2222:478` | Toast component set — 4 type variants × 3 booleans × 2 text props × 1 icon swap |
 | `2222:449` | Type=Error — `bg.default` · `icon.critical` · `text.default` |
-| `2222:456` | Type=Warning — `bg.default` · Figma still shows gold `icon.warning`; skill uses dark `icon.action` on `bg.warning.subtle` (Figma to update) · `text.onWarning` (olive) |
+| `2222:456` | Type=Warning — `bg.default` · Figma still shows gold `icon.warning`; skill uses dark `text.onWarning` (Figma to update) · `text.onWarning` (olive) |
 | `2222:463` | Type=Info — `bg.default` · `icon.info` · `text.default` |
 | `2222:470` | Type=Success — `bg.default` · `icon.positive` · `text.default` |
 
@@ -652,11 +645,10 @@ says otherwise, trust ship values:
   `text.onWarning`** (the dark olive that doubles as warning-family
   text on every surface, per foundations). Other types use
   `text.default`.
-- **Warning icon is dark, never gold.** `icon.action` on a
-  `bg.warning.subtle` circle behind the glyph; the toast itself stays
-  `bg.default`. Gold `icon.warning` is for rating stars only (foundations
-  iconography § Warning icons). **Size:** Icon Badge Sm, a 24 dp circle with a 16 dp glyph (Owner decision 27 Nov 2026, same on iOS).
-- **Icon colours come from `icon.critical` / `icon.action` (Warning) /
+- **Warning icon is dark.** A bare 24 dp glyph in `text.onWarning` (#372902) on the
+  toast's `bg.warning.subtle` container, 11.8:1 on `bg.warning.subtle`, 13.5:1 on `bg.default`, measured (design-system owner, 24 Dec 2026).
+  The apps still ship gold `icon.warning` (about 1.6:1): a gap for the app team to fix.
+- **Icon colours come from `icon.critical` / `text.onWarning` (Warning) /
   `icon.info` / `icon.positive`** — element-first `icon.*` tokens,
   not `color.*.primary` legacy.
 

@@ -249,12 +249,12 @@ Figma's `visible` binding is direct-state only — `Show Top Safe Space` and `Sh
 
 ### Scrim ownership
 
-`Is Modal = true` reveals the scrim. The scrim:
-- Fills the viewport above the sheet (`overlay.scrim` = #161021 @ 50%).
-- Tap-to-dismiss is the user contract — wire `onDismissRequest` for scrim taps.
-- Does NOT receive shadow or radius — it's a flat colour pane.
+In Figma, `Is Modal = true` reveals the scrim. In code the component has no scrim: the host owns it (§7).
+- The scrim fills the viewport above the sheet (`overlay.scrim` = #161021 @ 50%): the host's `scrimColor`.
+- Tap-to-dismiss is the user contract: the host's `onDismissRequest` handles scrim taps, drag down and back press.
+- It gets no shadow or radius; it is a flat colour pane.
 
-`Is Modal = false` (Standard) — no scrim; background remains interactive. Use only for non-commit content (e.g. inline help, action sheet over a feed).
+`Is Modal = false` (Standard): no scrim (`scrimColor = Color.Transparent`); the background stays interactive. Use only for non-commit content (e.g. inline help, action sheet over a feed).
 
 ---
 
@@ -340,7 +340,7 @@ All tokens are **element-first**. Don't reference raw hex.
 | Subtitle style / colour | `type.body.sm` (12/16) · `text.subtle` (#5C5570) |
 | Title → Subtitle gap | `space-4` |
 | Trailing action style / colour | `type.label.md` (14/20 SemiBold) · `text.brand` (#D9008D) — acts as a link |
-| Leading icon | 24 dp · `icon.nonAction` (#898296) |
+| Leading icon | 24 dp `ImageVector` · `icon.action` (#352D42), as coded |
 
 ### Divider (only when Header shown)
 
@@ -385,7 +385,7 @@ All tokens are **element-first**. Don't reference raw hex.
 | `Brand` (Figma default) | `bg.brand.subtle` + `icon.brand` | Tips · announcements · first-run celebrations · neutral-positive |
 | `Positive` | `bg.positive.subtle` + `icon.positive` | Payment success · activation success · verification done |
 | `Critical` | `bg.critical.subtle` + `icon.critical` | Payment failure · network error · permission denied · destructive confirmation |
-| `Warning` | `bg.warning.subtle` + `icon.action` (dark) | Low balance · expiring plan · permission required |
+| `Warning` | `bg.warning.subtle` + `text.onWarning` (#372902, dark) | Low balance · expiring plan · permission required |
 | `Info` | `bg.info.subtle` + `icon.info` | Explanatory feedback · neutral status changes |
 
 > Old skill called the brand tone "Neutral" and used a `bg.selected` (#FFCCED) fill. V2 ship uses `bg.selected` literally on the Figma node — but the canonical tone in code is `Brand` (`bg.brand.subtle` + `icon.brand`), which renders the same pink family. Always go through `WiomIconBadge` instead of replicating the badge inline.
@@ -396,16 +396,17 @@ All tokens are **element-first**. Don't reference raw hex.
 
 1. **Width is `fillMaxWidth()` · top corners only `radius-xlarge`.** No horizontal margin; bottom corners are always 0 — the sheet anchors flush to the screen edge.
 2. **`shadow.md` only — never a border.** Foundations rule: shadow XOR border. Don't add `Modifier.border` to the sheet.
-3. **Drag handle is the dismiss affordance.** Don't add a close (X) button. Handle + scrim tap (Modal) + back press cover all paths.
+3. **Drag handle is the dismiss affordance.** Don't add a close (X) or back button. Handle + scrim tap (Modal) + back press cover all paths; the host wires them (§7).
+   **The handle follows the app:** the CSP app and this component draw 32 × 4; the customer app's sheets draw 120 × 4 (`NightRechargeBottomSheet.kt`). A new sheet uses its own app's handle (design-system owner, 24 Dec 2026).
 4. **No top border on Action Bar.** Content's 48 dp `pb` provides the loose gap; a border is redundant clutter.
 5. **Action Bar always uses Button Group from `wiom-cta`.** Never hand-roll buttons inside the action bar — use the Button Group instance and configure `Count` / `Layout` per recipe.
 6. **Header is composable.** Always instance `WiomBottomSheetHeader` — don't recreate the header markup inline. The sheet supplies title / subtitle / leading icon / trailing action through the Header's booleans.
-7. **Two row kinds.** Radio / checkbox pickers and multi-select use `wiom-list-item` (16 dp gutter, selection-control nesting). **Action menus and Share** use the sheet's own action row, `WiomBottomSheetListItem`, as shipped (`WiomBottomSheet.kt:254-318`): 24 dp sides (`space-24`) × 12 dp vertical, 48 dp min-height, optional 40 dp `bg.brand.subtle` circle with a 20 dp `icon.brand` glyph, `type.label.lg` label (`text.default`), optional `type.body.md` description (`text.subtle`), trailing 20 dp `chevron_right` in `icon.disabled`. Aligned with the shipped library and iOS skills, 26 Nov 2026.
+7. **Two row kinds.** Radio / checkbox pickers and multi-select use `wiom-list-item` (16 dp gutter, selection-control nesting). **Action menus and Share** use `WiomListItemNavigation` rows (`wiom-list-item`) with a leading icon. The code has no sheet-specific action row; an earlier draft named one (`WiomBottomSheetListItem`) that was never shipped (removed 24 Dec 2026).
 8. **Illustration badge is `wiom-icon-badge` Lg.** Tone-swappable via `WiomIconBadgeTone`. Don't replicate a circle + glyph inline.
 9. **Pair Safe Space with the absent neighbour.** When `Show Title = false` keep `Show Top Safe Space = true`. When `Show Button Group = false` flip `Show Bottom Safe Space = true`. Figma's `visible` binding can't auto-mirror.
 10. **`Is Modal = true` for commit moments.** Pickers, payment confirms, deletes, consent — always Modal. Standard sheets are for non-commit, ambient content only.
 11. **Illustration tones are semantic.** Match the message: Positive for wins, Critical for failures, Warning for permission required, Info for explanations, Brand for neutral / celebratory.
-12. **Never nest a bottom sheet inside a bottom sheet.** If a flow needs a follow-up sheet, dismiss the first then present the second. Hand off via `onDismissRequest` + state.
+12. **Never nest a bottom sheet inside a bottom sheet.** If a flow needs a follow-up sheet, dismiss the first then present the second. Hand off through the host's `onDismissRequest` and state.
 13. **Don't put more than 7 rows in Expanded / Full without scroll.** Scrollable content lives in `Full`; `Expanded` is the upper bound for non-scrolling lists.
 14. **Tokens only — element-first.** No raw hex. No legacy `colors.surface.*` / `colors.bg.brand.subtle` namespaces; use `Wiom.bg.default` / `Wiom.text.subtle` / `Wiom.stroke.subtle`.
 15. **Use the lightest surface that fits the moment — but not lighter.** Bottom Sheet is heavyweight; Toast is the opposite extreme — and both can be misused. For Wiom users on budget Android, the rough hierarchy: **Toast** for non-essential acknowledgments only ("Saved", "Copied", "Sent"); **inline UI** for instant-apply settings; **Dialog** for short halts; **Bottom Sheet** for picker UX, action menus, multi-select commits, illustration-load-bearing confirms, single-step picker inputs; **Full Screen** for long forms, multi-step flows, detail pages, and end-of-flow money receipts. **Money moments never go to Toast** — recharges, refunds, payment failures, security alerts need a confirmable surface (Bottom Sheet Illustration or Full Screen receipt). The §4 table maps every common moment.
@@ -414,6 +415,19 @@ All tokens are **element-first**. Don't reference raw hex.
 
 ## 7. Compose API + code
 
+As shipped in the CSP app's `core/designsystem` (`component/WiomBottomSheet.kt`). Where this section and the code
+disagree, the code wins (design-system owner, 24 Dec 2026).
+
+### What the component owns, and what the host owns
+
+`WiomBottomSheet` is **the surface only**: full width, `radius-xlarge` top corners, `shadow.md`, `bg.default`, the
+32 × 4 handle, the 16 dp safe spaces, the header divider, the 48 dp gap above the buttons and the navigation-bar
+inset. It has **no scrim, no dismiss and no animation**. The screen that shows it is the host and owns those: put the
+surface inside Material 3 `ModalBottomSheet` (the scrim, drag, back press and `onDismissRequest`), with the host's own
+container and handle turned off so they are not drawn twice.
+
+`size` names the Figma variant; it does not set a height. The content decides the height.
+
 ### Public API
 
 ```kotlin
@@ -421,295 +435,134 @@ enum class WiomBottomSheetSize {
     Compact, Half, Expanded, Full,
     Illustration, IllustrationLeft, Share, Form,
 }
-```
 
-The base `WiomBottomSheet` is slot-based; an `Illustration` overload wires the badge + heading + subtext for the centered / left-aligned illustration variants.
-
-```kotlin
-// Base — slot-based. Use the Illustration overload below for the illustration variants.
 @Composable
 fun WiomBottomSheet(
-    onDismissRequest: () -> Unit,
-    isModal: Boolean = true,                                 // commit-moment default
-    showHandle: Boolean = true,
-    size: WiomBottomSheetSize = WiomBottomSheetSize.Half,    // sheet body height policy
-    header: @Composable (() -> Unit)? = null,                // typically WiomBottomSheetHeader { … }
-    actionBar: @Composable (() -> Unit)? = null,             // typically WiomButtonGroup(…)
-    content: @Composable ColumnScope.() -> Unit,
-)
-
-// Illustration / Illustration Left overload — synthesises the Illustration Block.
-@Composable
-fun WiomBottomSheet(
-    onDismissRequest: () -> Unit,
-    heading: String,
-    subtext: String,
-    @DrawableRes illustrationIconRes: Int,
-    illustrationTone: WiomIconBadgeTone = WiomIconBadgeTone.Brand,
-    leftAligned: Boolean = false,                             // false = Illustration · true = Illustration Left
-    isModal: Boolean = true,
-    showHandle: Boolean = true,
-    actionBar: @Composable (() -> Unit)? = null,
-)
-
-// Header — single component, slot-toggled via booleans equivalent to its Figma counterpart.
-@Composable
-fun WiomBottomSheetHeader(
-    title: String,
-    subtitle: String? = null,
-    @DrawableRes leadingIconRes: Int? = null,
-    trailingActionLabel: String? = null,
-    onTrailingActionClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
-)
-```
-
-### Base `WiomBottomSheet` impl
-
-```kotlin
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun WiomBottomSheet(
-    onDismissRequest: () -> Unit,
-    isModal: Boolean = true,
-    showHandle: Boolean = true,
     size: WiomBottomSheetSize = WiomBottomSheetSize.Half,
-    header: @Composable (() -> Unit)? = null,
-    actionBar: @Composable (() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    showHandle: Boolean = true,
+    showTopSafeSpace: Boolean = true,        // V2 default
+    showBottomSafeSpace: Boolean = true,
+    header: (@Composable () -> Unit)? = null,   // typically WiomBottomSheetHeader(…); a 1 dp divider follows it
+    buttons: (@Composable () -> Unit)? = null,  // typically WiomButtonGroup { … }; 48 dp above, 16 dp sides and bottom
+    content: @Composable () -> Unit,
+)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
-        sheetState = sheetState,
-        containerColor = Wiom.bg.default,
-        contentColor = Wiom.text.default,
-        scrimColor = if (isModal) Wiom.bg.scrim else Color.Transparent,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),    // radius-xlarge top only
-        dragHandle = if (showHandle) {
-            { WiomBottomSheetHandle() }
-        } else null,
-        // shadow.md is supplied by ModalBottomSheet's elevation; do not add Modifier.shadow.
-        windowInsets = WindowInsets(0),                                  // sheet handles its own bottom inset via Bottom Safe Space
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightConstraintFor(size)                               // see helper below
-                .navigationBarsPadding(),                                // system inset → replaces Figma Bottom Safe Space
-        ) {
-            Spacer(Modifier.height(Wiom.space.s16))                      // Top Safe Space — V2 default true
-
-            if (header != null) {
-                header()
-                HorizontalDivider(thickness = 1.dp, color = Wiom.stroke.subtle)
-            }
-
-            Column(
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = Wiom.space.s48),                   // Content → Action Bar loose gap (V2 ships 48 dp)
-                content = content,
-            )
-
-            if (actionBar != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = Wiom.space.s16, end = Wiom.space.s16, bottom = Wiom.space.s16),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    actionBar()                                          // typically WiomButtonGroup(…)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WiomBottomSheetHandle() {
-    Box(
-        modifier = Modifier
-            .padding(top = Wiom.space.s8, bottom = Wiom.space.s8)
-            .size(width = 32.dp, height = 4.dp)
-            .background(Wiom.stroke.strong, CircleShape),
-    )
-}
-
-private fun Modifier.heightConstraintFor(size: WiomBottomSheetSize): Modifier = when (size) {
-    // Minimums only (as shipped): the sheet grows with content up to the cap.
-    WiomBottomSheetSize.Compact          -> heightIn(min = 240.dp)
-    WiomBottomSheetSize.Half             -> heightIn(min = 400.dp)
-    WiomBottomSheetSize.Expanded         -> heightIn(min = 600.dp)
-    WiomBottomSheetSize.Full             -> fillMaxHeight(0.92f)
-    // Hug-content sizes — let the Column measure intrinsically.
-    WiomBottomSheetSize.Illustration,
-    WiomBottomSheetSize.IllustrationLeft,
-    WiomBottomSheetSize.Share,
-    WiomBottomSheetSize.Form             -> wrapContentHeight()
-}
-```
-
-### `WiomBottomSheetHeader` impl
-
-```kotlin
 @Composable
 fun WiomBottomSheetHeader(
     title: String,
-    subtitle: String? = null,
-    @DrawableRes leadingIconRes: Int? = null,
-    trailingActionLabel: String? = null,
-    onTrailingActionClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    leadingIcon: ImageVector? = null,          // 24 dp, tinted icon.action
+    onLeadingClick: (() -> Unit)? = null,
+    trailingActionLabel: String? = null,       // type.label.md · text.brand ("Clear all")
+    onTrailingActionClick: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+)
+
+// The Illustration block (96 dp WiomIconBadge Lg over heading + subtext), placed as the sheet's content.
+@Composable
+fun WiomBottomSheetIllustration(
+    icon: ImageVector,
+    heading: String,
+    modifier: Modifier = Modifier,
+    subtext: String? = null,
+    tone: WiomIconBadgeTone = WiomIconBadgeTone.Positive,
+    leftAligned: Boolean = false,              // true = Illustration Left
+)
+```
+
+### The surface, as shipped
+
+```kotlin
+Column(
+    modifier = modifier
+        .fillMaxWidth()
+        .shadow(elevation = WiomShadow.md, shape = RoundedCornerShape(topStart = WiomRadius.xlarge, topEnd = WiomRadius.xlarge))
+        .background(color = WiomColors.bgDefault, shape = RoundedCornerShape(topStart = WiomRadius.xlarge, topEnd = WiomRadius.xlarge))
+        .navigationBarsPadding(),                                    // owns the inset; do not re-apply outside
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(start = Wiom.space.s16, top = Wiom.space.s8, end = Wiom.space.s16, bottom = Wiom.space.s16),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Wiom.space.s12),
-    ) {
-        if (leadingIconRes != null) {
-            Icon(
-                painter = painterResource(leadingIconRes),
-                contentDescription = null,
-                tint = Wiom.icon.nonAction,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(Wiom.space.s4),
-        ) {
-            Text(title, style = Wiom.type.heading.md, color = Wiom.text.default)
-            if (subtitle != null) {
-                Text(subtitle, style = Wiom.type.body.sm, color = Wiom.text.subtle)
-            }
-        }
-        if (trailingActionLabel != null && onTrailingActionClick != null) {
-            Text(
-                trailingActionLabel,
-                style = Wiom.type.label.md,
-                color = Wiom.text.brand,
-                modifier = Modifier.clickable(role = Role.Button, onClick = onTrailingActionClick),
-            )
+    if (showHandle) {
+        Box(Modifier.fillMaxWidth().padding(vertical = WiomSpacing.s8), contentAlignment = Alignment.Center) {
+            Box(Modifier.width(32.dp).height(4.dp).background(WiomColors.strokeStrong, CircleShape))
         }
     }
+    if (showTopSafeSpace) Box(Modifier.height(16.dp))
+    header?.let {
+        it()
+        Box(Modifier.fillMaxWidth().height(WiomStroke.small).background(WiomColors.strokeSubtle))   // divider
+    }
+    Box(Modifier.fillMaxWidth()) { content() }
+    buttons?.let {
+        Box(Modifier.height(WiomSpacing.s48))                         // 48 dp clear above the buttons
+        Box(Modifier.fillMaxWidth().padding(start = WiomSpacing.s16, end = WiomSpacing.s16, bottom = WiomSpacing.s16)) { it() }
+    }
+    if (showBottomSafeSpace) Box(Modifier.height(16.dp))
 }
 ```
 
-### Illustration overload impl
+### Hosting it (scrim and dismiss)
 
 ```kotlin
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WiomBottomSheet(
-    onDismissRequest: () -> Unit,
-    heading: String,
-    subtext: String,
-    @DrawableRes illustrationIconRes: Int,
-    illustrationTone: WiomIconBadgeTone = WiomIconBadgeTone.Brand,
-    leftAligned: Boolean = false,
-    isModal: Boolean = true,
-    showHandle: Boolean = true,
-    actionBar: @Composable (() -> Unit)? = null,
-) {
-    WiomBottomSheet(
-        onDismissRequest = onDismissRequest,
-        isModal = isModal,
-        showHandle = showHandle,
-        size = if (leftAligned) WiomBottomSheetSize.IllustrationLeft else WiomBottomSheetSize.Illustration,
-        header = null,
-        actionBar = actionBar,
+fun LanguageSheet(visible: Boolean, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    if (!visible) return
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,                 // scrim tap, drag down, back press
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        scrimColor = WiomColors.overlayScrim,         // #161021 at 50%; Color.Transparent for a Standard sheet
+        containerColor = Color.Transparent,           // WiomBottomSheet draws the surface
+        dragHandle = null,                            // WiomBottomSheet draws the handle
     ) {
-        if (leftAligned) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = Wiom.space.s16, top = Wiom.space.s16, end = Wiom.space.s16),
-                horizontalArrangement = Arrangement.spacedBy(Wiom.space.s24),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                WiomIconBadge(iconRes = illustrationIconRes, size = WiomIconBadgeSize.Lg, tone = illustrationTone)
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(Wiom.space.s12),
-                ) {
-                    Text(heading,  style = Wiom.type.heading.md, color = Wiom.text.default)
-                    Text(subtext,  style = Wiom.type.body.md,    color = Wiom.text.subtle)
-                }
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = Wiom.space.s16, top = Wiom.space.s16, end = Wiom.space.s16),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Wiom.space.s24),
-            ) {
-                WiomIconBadge(iconRes = illustrationIconRes, size = WiomIconBadgeSize.Lg, tone = illustrationTone)
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Wiom.space.s12),
-                ) {
-                    Text(heading, style = Wiom.type.heading.md, color = Wiom.text.default, textAlign = TextAlign.Center)
-                    Text(subtext, style = Wiom.type.body.md,    color = Wiom.text.subtle,  textAlign = TextAlign.Center)
-                }
-            }
-        }
+        content()                                     // a WiomBottomSheet(…) call
     }
 }
 ```
+
+The customer app does not use this component today: its sheets are built per feature (see
+`wiom-design-foundations/references/shipped-apps.md`). A new customer sheet follows that app's look, including its
+120 × 4 handle.
 
 ### Common mistake → fix
 
 ```kotlin
-// ❌ WRONG — Material ModalBottomSheet directly, raw colours, hand-rolled header,
-//             custom drag handle, X close button, hand-rolled buttons inline.
-ModalBottomSheet(
-    onDismissRequest = onClose,
-    containerColor = Color(0xFFFAF9FC),
-    shape = RoundedCornerShape(24.dp),                       // wrong — bottom corners must be 0
-) {
+// ❌ WRONG: raw Material sheet with its own surface, raw colours, a hand-rolled header, an X button, a raw Button.
+ModalBottomSheet(onDismissRequest = onClose, containerColor = Color(0xFFFAF9FC), shape = RoundedCornerShape(24.dp)) {
     Row {
         Text("Choose plan", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        IconButton(onClick = onClose) { Icon(Icons.Default.Close, null) }   // banned — handle is dismiss
+        IconButton(onClick = onClose) { Icon(Icons.Default.Close, null) }   // banned: the handle is the dismiss
     }
-    plans.forEach { Row { Text(it.name); Spacer(Modifier.weight(1f)); Icon(...) } }   // hand-rolled rows
-    Row {
-        Button(onClick = onApply) { Text("Apply") }                          // wrong — must use Button Group
-    }
+    Button(onClick = onApply) { Text("Apply") }                             // banned: use WiomButtonGroup
 }
 
-// ✅ RIGHT — WiomBottomSheet wires the surface; nested Wiom* components for header / rows / CTA.
-WiomBottomSheet(
+// ✅ RIGHT: the host gives scrim and dismiss; WiomBottomSheet gives the surface; Wiom* parts fill it.
+ModalBottomSheet(
     onDismissRequest = onClose,
-    isModal = true,
-    size = WiomBottomSheetSize.Expanded,
-    header = {
-        WiomBottomSheetHeader(
-            title = "Choose plan",
-            subtitle = "Select up to 3",
-        )
-    },
-    actionBar = {
-        WiomButtonGroup(
-            count = WiomButtonGroupCount.Two,
-            layout = WiomButtonGroupLayout.SideBySide,
-            primary  = { WiomCta(label = "Apply",  type = WiomCtaType.Primary,   onClick = onApply) },
-            secondary = { WiomCta(label = "Cancel", type = WiomCtaType.Secondary, onClick = onClose) },
-        )
-    },
+    scrimColor = WiomColors.overlayScrim,
+    containerColor = Color.Transparent,
+    dragHandle = null,
 ) {
-    plans.forEach { plan ->
-        WiomListItemCheckbox(
-            primary = plan.name,
-            secondary = "₹${plan.price} / month",
-            selection = if (picked[plan.id] == true) WiomCheckboxSelection.Selected else WiomCheckboxSelection.No,
-            onSelectionChange = { picked[plan.id] = (it == WiomCheckboxSelection.Selected) },
-        )
+    WiomBottomSheet(
+        size = WiomBottomSheetSize.Expanded,
+        header = { WiomBottomSheetHeader(title = "प्लान चुनें", subtitle = "3 तक चुनें") },
+        buttons = {
+            WiomButtonGroup(layout = WiomButtonGroupLayout.SideBySide) {
+                WiomButton("रद्द करें", onClose, Modifier.weight(1f), type = WiomButtonType.Secondary)
+                WiomButton("लागू करें", onApply, Modifier.weight(1f))
+            }
+        },
+    ) {
+        Column {
+            plans.forEach { plan ->
+                WiomListItemCheckbox(
+                    primary = plan.name,
+                    secondary = "₹${plan.price} / महीना",
+                    checked = picked[plan.id] == true,
+                    onCheckedChange = { picked[plan.id] = it },
+                )
+            }
+        }
     }
 }
 ```
@@ -718,77 +571,42 @@ WiomBottomSheet(
 
 ## 8. Recipes
 
+Each recipe is the content of a host (`ModalBottomSheet` with `scrimColor = WiomColors.overlayScrim`,
+`containerColor = Color.Transparent`, `dragHandle = null`, as in §7). Only the `WiomBottomSheet` call is shown.
+
 ### Single-select picker (Radio · Half / Expanded)
 
 The canonical replacement for the deprecated `wiom-dropdown` menu UX. Picker lists always open bottom-anchored.
+Tapping a row commits and closes the sheet, so there are no buttons.
 
 ```kotlin
-val languages = remember { listOf("English", "हिन्दी", "मराठी", "தமிழ்") }
-var pickedIndex by remember { mutableStateOf(0) }
-
-if (sheetVisible) {
-    WiomBottomSheet(
-        onDismissRequest = { sheetVisible = false },          // scrim / drag / back = cancel
-        isModal = true,                                        // commit moment
-        size = WiomBottomSheetSize.Half,
-        header = { WiomBottomSheetHeader(title = "Choose language") },
-        actionBar = null,                                      // tap-row commits & dismisses
-    ) {
+WiomBottomSheet(
+    size = WiomBottomSheetSize.Half,
+    header = { WiomBottomSheetHeader(title = "भाषा चुनें") },
+) {
+    Column {
         languages.forEachIndexed { i, lang ->
-            WiomListItemRadio(
-                primary = lang,
-                radioSelected = i == pickedIndex,
-                onRadioSelect = {
-                    pickedIndex = i
-                    sheetVisible = false                       // commit & dismiss
-                },
-            )
+            WiomListItemRadio(lang, selected = i == pickedIndex, onSelect = { pickedIndex = i; onDismiss() })
         }
     }
 }
 ```
 
-### Multi-select picker (Checkbox · Expanded + Done CTA)
+### Multi-select picker (Checkbox · Expanded + one button)
+
+Keep a draft copy; the host's `onDismissRequest` throws the draft away, the button keeps it.
 
 ```kotlin
-val notifChannels = listOf("Push", "SMS", "Email", "WhatsApp", "Voice call")
-val pickedDraft = remember { mutableStateMapOf<String, Boolean>() }   // pre-open snapshot
-val pickedConfirmed = remember { mutableStateMapOf<String, Boolean>() }
-
-if (sheetVisible) {
-    WiomBottomSheet(
-        onDismissRequest = {
-            pickedDraft.clear()                                 // revert to pre-open on scrim / drag
-            pickedDraft.putAll(pickedConfirmed)
-            sheetVisible = false
-        },
-        isModal = true,
-        size = WiomBottomSheetSize.Expanded,
-        header = {
-            WiomBottomSheetHeader(
-                title = "Filter notifications",
-                subtitle = "Select up to 3",
-            )
-        },
-        actionBar = {
-            WiomButtonGroup(
-                count = WiomButtonGroupCount.One,
-                primary = {
-                    WiomCta(label = "Apply", type = WiomCtaType.Primary, onClick = {
-                        pickedConfirmed.clear()
-                        pickedConfirmed.putAll(pickedDraft)
-                        sheetVisible = false
-                    })
-                },
-            )
-        },
-    ) {
-        notifChannels.forEach { channel ->
-            WiomListItemCheckbox(
-                primary = channel,
-                selection = if (pickedDraft[channel] == true) WiomCheckboxSelection.Selected else WiomCheckboxSelection.No,
-                onSelectionChange = { pickedDraft[channel] = (it == WiomCheckboxSelection.Selected) },
-            )
+WiomBottomSheet(
+    size = WiomBottomSheetSize.Expanded,
+    header = { WiomBottomSheetHeader(title = "सूचना कैसे मिले", subtitle = "3 तक चुनें") },
+    buttons = {
+        WiomButtonGroup { WiomButton("लागू करें", { confirmed.putAll(draft); onDismiss() }, Modifier.buttonSlot) }
+    },
+) {
+    Column {
+        channels.forEach { channel ->
+            WiomListItemCheckbox(channel, checked = draft[channel] == true, onCheckedChange = { draft[channel] = it })
         }
     }
 }
@@ -796,20 +614,14 @@ if (sheetVisible) {
 
 ### Action menu (no selection state · Compact / Half)
 
+Action rows are `WiomListItemNavigation` rows (`wiom-list-item`); there is no sheet-specific row in the code.
+
 ```kotlin
-if (menuVisible) {
-    WiomBottomSheet(
-        onDismissRequest = { menuVisible = false },
-        isModal = true,
-        size = WiomBottomSheetSize.Compact,
-        header = { WiomBottomSheetHeader(title = "Choose action") },
-        actionBar = null,
-    ) {
-        // Action menu: the sheet's own action row (24 dp sides, 40 dp brand-subtle circle).
-        WiomBottomSheetListItem(label = "Edit",      icon = Icons.Rounded.Edit,          onClick = { onEdit();      menuVisible = false })
-        WiomBottomSheetListItem(label = "Duplicate", icon = Icons.Rounded.ContentCopy,   onClick = { onDuplicate(); menuVisible = false })
-        WiomBottomSheetListItem(label = "Share",     icon = Icons.Rounded.Share,         onClick = { onShare();     menuVisible = false })
-        WiomBottomSheetListItem(label = "Delete",    icon = Icons.Rounded.Delete,        onClick = { onDelete();    menuVisible = false })
+WiomBottomSheet(size = WiomBottomSheetSize.Compact, header = { WiomBottomSheetHeader(title = "क्या करना है?") }) {
+    Column {
+        WiomListItemNavigation("बदलें", onClick = { onEdit(); onDismiss() }, leadingIcon = Icons.Rounded.Edit)
+        WiomListItemNavigation("शेयर करें", onClick = { onShare(); onDismiss() }, leadingIcon = Icons.Rounded.Share)
+        WiomListItemNavigation("डिलीट करें", onClick = { onDelete(); onDismiss() }, leadingIcon = Icons.Rounded.Delete)
     }
 }
 ```
@@ -817,105 +629,82 @@ if (menuVisible) {
 ### Payment confirmation (Illustration · Modal)
 
 ```kotlin
-if (confirmVisible) {
-    WiomBottomSheet(
-        onDismissRequest = { confirmVisible = false },
-        heading = "Pay ₹299?",
-        subtext = "Monthly recharge for Plan A — 1.5GB/day. Amount will be debited from your UPI account.",
-        illustrationIconRes = R.drawable.ic_payments_rounded,
-        illustrationTone = WiomIconBadgeTone.Brand,
-        isModal = true,
-        actionBar = {
-            WiomButtonGroup(
-                count = WiomButtonGroupCount.Two,
-                layout = WiomButtonGroupLayout.Stacked,
-                primary  = { WiomCta(label = "Pay now", type = WiomCtaType.Primary,   onClick = onPay) },
-                secondary = { WiomCta(label = "Cancel",  type = WiomCtaType.Secondary, onClick = { confirmVisible = false }) },
-            )
-        },
+WiomBottomSheet(
+    size = WiomBottomSheetSize.Illustration,
+    buttons = {
+        WiomButtonGroup {
+            WiomButton("₹299 भरें", onPay, Modifier.buttonSlot)
+            WiomButton("रद्द करें", onDismiss, Modifier.buttonSlot, type = WiomButtonType.Secondary)
+        }
+    },
+) {
+    WiomBottomSheetIllustration(
+        icon = Icons.Rounded.Payments,
+        heading = "₹299 भरें?",
+        subtext = "प्लान A का महीने का रिचार्ज। पैसे आपके UPI से कटेंगे।",
+        tone = WiomIconBadgeTone.Brand,
     )
 }
 ```
 
 ### Other Illustration tones at a glance
 
-The Illustration overload is one API; tone + glyph + heading + CTA together signal the moment. Match the tone to the message (per §6 rule 11):
+The Illustration block is one API; tone, glyph, heading and buttons together signal the moment. Match the tone to the
+message (§6 rule 11):
 
-| Moment | `illustrationTone` | Glyph | Heading + CTA shape |
+| Moment | `tone` | Glyph | Heading + buttons |
 |---|---|---|---|
-| Payment success | `Positive` | `ic_check_circle_rounded` | "Payment successful" · 1 Primary "Done" |
-| Payment failure | `Critical` | `ic_error_rounded` | "Payment failed" · 2 side-by-side · Secondary "Cancel" + Primary "Retry" |
-| Destructive confirm | `Critical` | `ic_delete_rounded` | "Delete account?" · 2 stacked · **Destructive** primary "Delete" + Secondary "Cancel" |
-| Permission required | `Warning` | `ic_warning_rounded` | "Allow location?" · 2 stacked · Primary "Allow" + Secondary "Not now" |
-| Explanatory feedback | `Info` | `ic_info_rounded` | "How auto-pay works" · 1 Primary "Got it" |
-
-All five reuse the Illustration overload from §7 — only `heading`, `subtext`, `illustrationIconRes`, `illustrationTone`, and the `actionBar` Button Group composition change. **Destructive primary** swaps the CTA `type` from `Primary` to `Destructive` (per `wiom-cta`); the sheet itself is unchanged.
+| Payment success | `Positive` | `Icons.Rounded.CheckCircle` | "Payment successful" · 1 Primary "Done" |
+| Payment failure | `Critical` | `Icons.Rounded.Error` | "Payment failed" · side by side · Secondary "Cancel" + Primary "Retry" |
+| Destructive confirm | `Critical` | `Icons.Rounded.Delete` | "Delete account?" · stacked · **Destructive** "Delete" + Secondary "Cancel" |
+| Permission required | `Warning` | `Icons.Rounded.Warning` | "Allow location?" · stacked · Primary "Allow" + Secondary "Not now" |
+| Explanatory feedback | `Info` | `Icons.Rounded.Info` | "How auto-pay works" · 1 Primary "Got it" |
 
 ### Filter sheet (Half · Modal · Header + Trailing "Clear all")
 
 ```kotlin
 WiomBottomSheet(
-    onDismissRequest = onCancel,
-    isModal = true,
     size = WiomBottomSheetSize.Half,
     header = {
         WiomBottomSheetHeader(
-            title = "Filter plans",
-            subtitle = "${activeCount} filters applied",
-            trailingActionLabel = "Clear all",
+            title = "प्लान छाँटें",
+            subtitle = "$activeCount फ़िल्टर लगे हैं",
+            trailingActionLabel = "सब हटाएं",
             onTrailingActionClick = onClearAll,
         )
     },
-    actionBar = {
-        WiomButtonGroup(
-            count = WiomButtonGroupCount.Two,
-            layout = WiomButtonGroupLayout.SideBySide,
-            primary  = { WiomCta(label = "Apply",  type = WiomCtaType.Primary,   onClick = onApply) },
-            secondary = { WiomCta(label = "Cancel", type = WiomCtaType.Secondary, onClick = onCancel) },
-        )
+    buttons = {
+        WiomButtonGroup(layout = WiomButtonGroupLayout.SideBySide) {
+            WiomButton("रद्द करें", onCancel, Modifier.weight(1f), type = WiomButtonType.Secondary)
+            WiomButton("लागू करें", onApply, Modifier.weight(1f))
+        }
     },
 ) {
-    filters.forEach { filter ->
-        WiomListItemCheckbox(
-            primary = filter.label,
-            selection = if (filter.active) WiomCheckboxSelection.Selected else WiomCheckboxSelection.No,
-            onSelectionChange = { filter.active = (it == WiomCheckboxSelection.Selected) },
-        )
+    Column {
+        filters.forEach { f -> WiomListItemCheckbox(f.label, checked = f.active, onCheckedChange = { f.active = it }) }
     }
 }
 ```
 
 ### Search-header picker (Full · long lists)
 
-For lists > 10 items, use `Full` and replace / prefix the Header's content with a `WiomInputField` Search variant. Rows filter live as the user types.
+For lists of more than 10 items, use `Full` and put a search field under the header. Rows filter live as the user
+types. Make the content scroll (`LazyColumn`).
 
 ```kotlin
-var query by remember { mutableStateOf("") }
-
 WiomBottomSheet(
-    onDismissRequest = onCancel,
-    isModal = true,
     size = WiomBottomSheetSize.Full,
     header = {
         Column {
-            WiomBottomSheetHeader(title = "Choose city")
-            WiomInputField(
-                type = WiomInputFieldType.Search,
-                value = query,
-                onValueChange = { query = it },
-                placeholder = "Search 100+ cities…",
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
+            WiomBottomSheetHeader(title = "शहर चुनें")
+            // A wiom-input-fields Search field, 16 dp sides.
         }
     },
-    actionBar = null,
 ) {
-    cities.filter { it.contains(query, ignoreCase = true) }.forEach { city ->
-        WiomListItemRadio(
-            primary = city,
-            radioSelected = city == picked,
-            onRadioSelect = { picked = city; onCancel() },
-        )
+    LazyColumn {
+        items(cities.filter { it.contains(query, ignoreCase = true) }) { city ->
+            WiomListItemRadio(city, selected = city == picked, onSelect = { picked = city; onDismiss() })
+        }
     }
 }
 ```
@@ -973,8 +762,8 @@ Re-pull `get_variable_defs` on `3022:424` if foundations token names change.
 
 ## See also
 
-- `wiom-design-foundations` — token source. Especially: `bg.default` / `overlay.scrim` / `bg.selected`, `text.default` / `text.subtle` / `text.brand`, `stroke.strong` / `stroke.subtle`, `icon.nonAction` / `icon.brand`, `space-4` / `space-8` / `space-12` / `space-16` / `space-24` / `space-48`, `radius-xlarge` (24 dp), `radius-full`, `shadow.md`, `type.heading.md` / `type.body.md` / `type.body.sm` / `type.label.md`.
-- `wiom-list-item`: picker and multi-select rows (radio / checkbox). Action-menu and Share rows use the sheet's own `WiomBottomSheetListItem` (rule 7).
+- `wiom-design-foundations` — token source. Especially: `bg.default` / `overlay.scrim` / `bg.selected`, `text.default` / `text.subtle` / `text.brand`, `stroke.strong` / `stroke.subtle`, `icon.action` / `icon.brand`, `space-4` / `space-8` / `space-12` / `space-16` / `space-24` / `space-48`, `radius-xlarge` (24 dp), `radius-full`, `shadow.md`, `type.heading.md` / `type.body.md` / `type.body.sm` / `type.label.md`.
+- `wiom-list-item`: picker and multi-select rows (radio / checkbox), and action-menu and Share rows (`WiomListItemNavigation`, rule 7).
 - `wiom-selection-controls` — `WiomCheckbox` / `WiomRadio` embedded in the picker / multi-select rows (via `wiom-list-item` helpers).
 - `wiom-icon-badge` — the 96 dp Lg badge inside the Illustration / Illustration Left variants. Tone selection lives there (Brand / Positive / Critical / Warning / Info / Neutral).
 - `wiom-cta` — Button Group inside the Action Bar (`Count` / `Layout` rules; 3-side-by-side primary ban).

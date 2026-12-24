@@ -34,14 +34,14 @@ A status callout in the page flow. It explains a state that stays true while the
 |---|---|---|---|---|
 | Info | `bg.info.subtle` | `Info` · `icon.info` | `text.info` | `text.default` |
 | Positive | `bg.positive.subtle` | `CheckCircle` · `icon.positive` | `text.positive` | `text.default` |
-| Warning | `bg.warning.subtle` | `Warning` · `icon.action` (dark; gold is ratings-only) | `text.onWarning` | `text.onWarning` |
+| Warning | `bg.warning.subtle` | `Warning` · `text.onWarning` (#372902) (dark, 11.8:1) | `text.onWarning` | `text.onWarning` |
 | Critical | `bg.critical.subtle` | `Error` · `icon.critical` | `text.critical` | `text.default` |
 
 ## 3. Rules
 
 1. **In place, not floating.** Full width inside the gutter, at the top of the section it explains.
 2. **One banner per section.** Several issues go in one banner as a short list.
-3. **Never gold** for the Warning glyph.
+3. **Warning glyph is dark** (`text.onWarning` (#372902), 11.8:1), never gold (design-system owner, 24 Dec 2026).
 4. **Not a toast.** A message about a tap that just happened is a `wiom-toast`.
 5. **Not dismissable** by default. If one ever is, add a close icon (`icon.action`, 48 dp target).
 6. Text wraps; never truncates. Copy shape: `[state] + [effect]`.

@@ -145,7 +145,7 @@ All 5 types share a single envelope:
 | `Alert` | 48 dp circular `wiom-icon-badge` · `size = md` · `tone = neutral` (default `bg.subtle` #F1EDF7 fill, `icon.action` glyph) — swap tone for status-coded alerts |
 | `Input` | (none — title sits at the top) |
 | `Selection` | (none — title sits at the top) |
-| `Illustration` | Full-width × **144 dp** container · `radius-large` (16 dp) · `bg.brand.subtle` (#FFE5F6) by default — holds a 48 dp icon or an illustration drawable. **Brand subtle only** (as shipped, `WiomDialog.kt:318-333`); no other tones |
+| `Illustration` | Full-width × **144 dp** container · `radius-large` (16 dp) · `bg.brand.subtle` (#FFE5F6) by default — holds a bare 48 dp glyph (not an icon badge). **Any tone**, as coded: `illustrationTone: WiomIconBadgeTone = Brand` sets the block fill and glyph from that tone's pair (`WiomDialog.kt`, Illustration branch). Match the tone to the moment, as for the icon badge |
 | `Loading` | 40 dp container with a **20 dp** `wiom-loader` Spinner centered (`size = sm`, `color = brand`) |
 
 ### Per-type text alignment
@@ -510,7 +510,7 @@ fun WiomIllustrationDialog(
                     .fillMaxWidth()
                     .height(144.dp)
                     .clip(RoundedCornerShape(16.dp))               // radius-large
-                    .background(Wiom.bg.brand.subtle),           // brand subtle only
+                    .background(Wiom.bg.brand.subtle),           // the Brand tone; the shipped code takes any WiomIconBadgeTone
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

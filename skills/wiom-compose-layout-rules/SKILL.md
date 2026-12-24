@@ -86,7 +86,14 @@ tell the user and update this file.
 
 ### Screen scaffold
 
-Every screen starts from the same frame: `Scaffold` with `wiom-top-bar` on top, one scrolling content column (16 dp gutter, `space-16` between cards, `space-32` between sections), an optional sticky CTA bar (`wiom-cta`) at the bottom, and `wiom-toast`'s host above it. Handle insets once: `enableEdgeToEdge`, `Scaffold` padding, `imePadding()` so inputs and the CTA bar stay above the keyboard. Full-page loading, empty and error use `wiom-page-states`.
+Every screen starts from the same frame: `Scaffold` with the top bar on top, one scrolling content column, an optional sticky button bar at the bottom, and the toast host above it. Handle insets once: `enableEdgeToEdge`, `Scaffold` padding, `imePadding()` so inputs and the button bar stay above the keyboard. Full-page loading, empty and error use the app's own screens first (`wiom-page-states` is not finished).
+
+### Screen layout
+
+The screen layout rules (360 × 800 frame, 328 content width, 24 dp section gap, 48 dp clear above every button
+section, sticky bar, sheet handle, Hindi line height) are in `wiom-design-foundations/references/spacing.md`
+§ 7 Screen layout rules. Read `wiom-design-foundations/references/shipped-apps.md` first: **a new part follows the
+same app's shipped look**.
 
 ## 5. Icons and graphics
 

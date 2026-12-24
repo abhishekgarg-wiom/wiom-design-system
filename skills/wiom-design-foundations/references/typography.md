@@ -5,7 +5,7 @@ description: Wiom Design System typography tokens and rules. Use this skill EVER
 
 # Wiom Typography System — Next
 
-**13 semantic tokens · 8 sizes · 5 core groups + 1 restricted utility · Font: Noto Sans · All values in sp (scales with Android accessibility settings)**
+**13 semantic tokens · 8 sizes · 5 core groups + 1 restricted utility · Font: Noto Sans (customer app; the CSP app sets no font and renders in the system font) · All values in sp (scales with Android accessibility settings)**
 
 **Default size is 16sp.** Both reading text (`body.lg`) and interactive text (`label.lg`) default to 16sp/24lh. 14sp is used only in specific, named contexts (card description, chat bubble, chip/badge, tabs/filters, inline error/helper). Anything below 14sp is restricted — see Floor Rule.
 

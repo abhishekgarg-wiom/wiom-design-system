@@ -65,10 +65,10 @@ These alias the primitives and are **identical in Light and Dark modes**.
 | **8px** | Inline label pairings (icon + label, checkbox + text, status icon + label), related items in a group, input field internal padding, chip padding |
 | **12px** | Between list items, component internal padding, between label and input |
 | **16px** | Card padding, screen horizontal margins, between heading and body text |
-| **24px** | Between sections within a card, dialog padding, comfortable list gaps |
-| **32px** | Between major content blocks, between sections |
-| **40px** | Section breaks on a page |
-| **48px** | Touch target minimum height, page-level vertical margins |
+| **24px** | **Between sections on a screen** (owner ruling, 24 Dec 2026), between sections within a card, dialog padding |
+| **32px** | Hero or illustration breathing room; not a section gap |
+| **40px** | Rare; not a section gap |
+| **48px** | Touch target minimum height; **the minimum clear space above any button section** (sheets, dialogs, the sticky bar, in-flow buttons; owner ruling, 24 Dec 2026) |
 | **64px** | Large layout gaps, hero section padding |
 | **72–84px** | Hero content areas, full-width section padding |
 
@@ -84,7 +84,7 @@ These alias the primitives and are **identical in Light and Dark modes**.
 |-------|--------------|----------------|----------|
 | **Tight** | 8–12px | Elements that belong together as one unit | Icon + label, title + subtitle, checkbox + text |
 | **Medium** | 16–24px | Elements within the same section | List items, card internals, input + label |
-| **Loose** | 32–40px+ | Separate sections or content blocks | Card to card, section to section, content → CTA |
+| **Loose** | 24px; 48px above buttons | Separate sections; content → buttons | Section to section 24, content → any button section 48 |
 
 ### The Decision Test
 
@@ -200,9 +200,30 @@ A 16px icon with a 48px touch target needs 16px of transparent padding per side.
 
 ## 7. Screen-Level Layout Spacing (Android)
 
+### Screen layout rules
+
+Design-system owner rulings, 24 Dec 2026. They hold in both apps and override a shipped look where they differ.
+For which part to use (the app's own or the design system's), read `shipped-apps.md` first: **a new part follows
+the same app's shipped look**.
+
+| Rule | Value |
+|---|---|
+| Frame | Design and check at **360 × 800 dp**, light theme |
+| Content width | 16 dp each side, so content is **328 dp** wide (chat: 12 dp) |
+| Top | Status bar 24 dp, then the app's top bar (CSP: `ModuleHeader`; customer: `WiomTopAppBar`, whose "Back" type puts the title below as the first content line, 24/32 Bold) |
+| Title | One heading at the top of the content, at most 6 words: `type.heading.lg` 24/32, or `type.heading.md` 20/28 |
+| Section gap | **24 dp (`space-24`) between sections**; 16 dp between cards and inside a section |
+| Clear space above buttons | **At least 48 dp** of clear space above every button section: a bottom sheet's buttons, a dialog's buttons, the sticky bar (the content ends 48 dp above it at the end of its scroll), and buttons in the page flow. Except buttons inside chat messages, which keep the chat's own look. Between buttons of one group, the group's own gap |
+| Sticky button bar | Pinned at the foot, 16 dp sides and top, the gesture inset below, a 1 dp top line or the app's shadow; one main button, at most two. The main button lives here, not mid-content |
+| Bottom sheet | The app's handle (CSP 32 × 4, customer 120 × 4); no close or back button; 48 dp above its buttons |
+| Hindi line height | Use the type scale's own pairs only (24/32, 20/28, 16/24, 14/20, 12/16): Devanagari matras need the room. Never a line height under 1.33 × the size; never `maxLines = 1` on Hindi body text |
+| Button label | One line; shorten the words, never wrap |
+| Tap target | 48 dp at least for every new button, row and chip (known gap: the customer chat's 44 dp in-bubble buttons, `shipped-apps.md` § 5) |
+
+
 ### Screen Size
 
-All screens are designed at **360 × 720px** — fixed, no exceptions.
+All screens are designed and checked at **360 × 800 dp**, light theme (owner ruling, 24 Dec 2026; was 360 × 720).
 
 ### Fixed Heights
 
@@ -223,11 +244,12 @@ All screens are designed at **360 × 720px** — fixed, no exceptions.
 | Between | Spacing | Token |
 |---------|---------|-------|
 | App bar → first content | 16px | `space-16` |
-| Content sections | 32px | `space-32` |
+| Content sections | 24px | `space-24` |
 | Between cards | 16px | `space-16` |
 | Last content → bottom nav | 16px | `space-16` |
 | FAB above bottom nav | 16px | `space-16` |
-| Content bottom → sticky element (CTA bar/keyboard) | 16px | `space-16` |
+| Content bottom → sticky button bar | 48px | `space-48` (clear space above buttons) |
+| Content bottom → keyboard | 16px | `space-16` |
 
 ---
 
@@ -245,7 +267,7 @@ All screens are designed at **360 × 720px** — fixed, no exceptions.
 | Title → subtitle | `space-8` | 8px |
 | Title → body text | `space-12` | 12px |
 | Icon → text (inline) | `space-12` | 12px |
-| Content → CTA | `space-32` | 32px |
+| Content → CTA | `space-48` | 48px (clear space above buttons) |
 
 ### List Items
 
